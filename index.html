@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Meniscus Repair Rehab Tracker</title>
+<style>
+:root {
+  --bg: #0f1117; --surface: #1a1d27; --surface2: #232736; --border: #2e3348;
+  --text: #e4e6f0; --text2: #9498b0; --accent: #4f8cff; --accent2: #3a6fd8;
+  --green: #34d399; --green-dim: #1a3a2e; --yellow: #fbbf24; --yellow-dim: #3a3420;
+  --red: #f87171; --red-dim: #3a1a1a; --purple: #a78bfa; --blue-dim: #1a2a4a;
+  --cyan: #67e8f9; --cyan-dim: #0f2a3a; --radius: 12px; --radius-sm: 8px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh;-webkit-tap-highlight-color:transparent}
+.app{max-width:900px;margin:0 auto;padding:12px}
+
+/* Header */
+.hdr{text-align:center;padding:16px 12px 4px}
+.hdr h1{font-size:1.2rem;font-weight:700}
+.hdr p{color:var(--text2);font-size:0.78rem}
+
+/* Compact status bar */
+.topbar{background:var(--surface);border-radius:var(--radius);padding:10px 14px;margin:10px 0}
+.topbar-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.topbar-left{display:flex;align-items:baseline;gap:8px}
+.topbar-day{font-weight:700;font-size:1rem;color:var(--accent)}
+.topbar-phase{font-size:0.75rem;color:var(--text2)}
+.topbar-right{text-align:right}
+.topbar-surg{font-size:0.7rem;color:var(--text2)}
+.topbar-pbar{height:4px;background:var(--surface2);border-radius:2px;overflow:hidden}
+.topbar-pfill{height:100%;background:linear-gradient(90deg,var(--accent),var(--green));border-radius:2px;transition:width .4s}
+.topbar-labels{display:flex;justify-content:space-between;margin-top:4px;font-size:0.68rem;color:var(--text2)}
+
+/* Red flags */
+.rf{background:var(--red-dim);border:1px solid var(--red);border-radius:var(--radius);padding:10px 14px;margin-top:16px;font-size:0.78rem}
+.rf summary{font-weight:700;color:var(--red);cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;font-size:0.8rem}
+.rf summary::before{content:'⚠'}
+.rf ul{margin-top:8px;padding-left:20px;color:var(--text2)}
+.rf li{margin-bottom:3px}
+
+/* Nav */
+nav{display:flex;gap:3px;background:var(--surface);border-radius:var(--radius);padding:3px;margin:12px 0;overflow-x:auto}
+nav button{flex:1;padding:9px 6px;background:none;border:none;color:var(--text2);font-size:0.78rem;font-weight:600;border-radius:var(--radius-sm);cursor:pointer;white-space:nowrap;transition:all .2s}
+nav button.active{background:var(--accent);color:#fff}
+nav button:hover:not(.active){color:var(--text);background:var(--surface2)}
+
+/* Sections */
+.sec{display:none}.sec.active{display:block}
+
+/* ===== TODAY TAB ===== */
+.today-progress{background:var(--surface);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+.today-progress .pbar{height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;margin:10px 0 6px}
+.today-progress .pfill{height:100%;background:linear-gradient(90deg,var(--accent),var(--green));border-radius:4px;transition:width .4s ease}
+.today-progress .plabel{display:flex;justify-content:space-between;font-size:0.8rem;color:var(--text2)}
+.today-progress .pct{font-size:1.6rem;font-weight:700;color:var(--green)}
+
+.today-type{display:inline-block;padding:4px 12px;border-radius:20px;font-size:0.75rem;font-weight:700;margin-bottom:12px}
+.today-type.training{background:var(--green-dim);color:var(--green)}
+.today-type.cycling{background:var(--blue-dim);color:var(--accent)}
+.today-type.rest{background:var(--surface2);color:var(--text2)}
+
+.cold-box{background:var(--cyan-dim);border:1px solid #1a4a5a;border-radius:var(--radius);padding:14px;margin-bottom:14px}
+.cold-box h4{color:var(--cyan);font-size:0.82rem;margin-bottom:6px}
+.cold-box p{color:var(--text2);font-size:0.82rem;margin-bottom:8px}
+.cold-sessions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.cold-sessions .cdot{width:28px;height:28px;border-radius:50%;border:2px solid #1a4a5a;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:0.65rem;color:var(--cyan);transition:all .2s}
+.cold-sessions .cdot.done{background:var(--cyan);border-color:var(--cyan);color:var(--bg)}
+.cold-sessions .cdot.done::after{content:'✓';font-weight:700}
+.cold-count{font-size:0.78rem;color:var(--text2);margin-left:4px}
+
+.cold-guide{background:var(--surface);border:1px solid #1a4a5a;border-radius:var(--radius);margin-bottom:14px;font-size:0.82rem}
+.cold-guide summary{padding:12px 14px;font-weight:700;color:var(--cyan);cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;font-size:0.85rem}
+.cold-guide summary::after{content:'▼';font-size:.7rem;margin-left:auto;color:var(--text2)}
+.cold-guide[open] summary::after{content:'▲'}
+.cold-guide-body{padding:0 14px 14px;display:flex;flex-direction:column;gap:10px}
+.cold-phase{background:var(--surface2);border-radius:var(--radius-sm);padding:10px 12px;color:var(--text2);border-left:3px solid var(--border)}
+.cold-phase.active{border-left-color:var(--cyan);background:var(--cyan-dim)}
+.cold-phase strong{color:var(--text)}
+.cold-phase em{color:var(--yellow);font-style:normal;font-size:0.78rem}
+.cold-tips{padding:10px 12px;color:var(--text2)}
+.cold-tips strong{color:var(--text);display:block;margin-bottom:4px}
+.cold-tips ul{padding-left:16px}
+.cold-tips li{margin-bottom:3px}
+
+.ex-row{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px}
+.ex-row-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px}
+.ex-row-name{font-weight:700;font-size:0.95rem}
+.ex-row-freq{font-size:0.7rem;padding:3px 8px;border-radius:20px;background:var(--surface2);color:var(--yellow);font-weight:600;white-space:nowrap}
+.ex-row-sets{font-size:0.8rem;color:var(--text2);margin-bottom:10px}
+.ex-row-sessions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sdot{width:30px;height:30px;border-radius:8px;border:2px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:0.65rem;color:var(--text2);transition:all .15s;font-weight:600}
+.sdot.done{background:var(--green);border-color:var(--green);color:#fff}
+.sdot.done::after{content:'✓';font-weight:700;font-size:0.75rem}
+.sdot:not(.done)::after{content:attr(data-n)}
+.sdot:active{transform:scale(0.92)}
+.ex-row-count{font-size:0.78rem;color:var(--text2);margin-left:6px}
+.ex-row-view{background:var(--surface2);border:1px solid var(--border);color:var(--accent);padding:4px 10px;border-radius:6px;font-size:0.72rem;cursor:pointer;font-weight:600;white-space:nowrap}
+.ex-row-view:hover{background:var(--accent);color:#fff}
+
+.wb-pill{display:inline-block;background:var(--blue-dim);color:var(--accent);padding:5px 12px;border-radius:6px;font-size:0.78rem;font-weight:600;margin-bottom:8px}
+.bjj-pill{display:inline-block;background:var(--red-dim);color:var(--red);padding:5px 12px;border-radius:6px;font-size:0.78rem;font-weight:600;margin-bottom:8px;margin-left:6px}
+.info-box{background:var(--surface2);border-left:3px solid var(--accent);padding:10px 12px;border-radius:0 var(--radius-sm) var(--radius-sm) 0;margin-bottom:10px;font-size:0.82rem;color:var(--text2)}
+.info-box strong{color:var(--text)}
+
+/* History */
+.hist-section{margin-top:20px}
+.hist-section h3{font-size:0.88rem;color:var(--accent);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.hist-day{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:8px}
+.hist-day-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.hist-day-label{font-weight:700;font-size:0.88rem}
+.hist-day-pct{font-size:0.8rem;font-weight:700}
+.hist-day-pct.full{color:var(--green)}
+.hist-day-pct.partial{color:var(--yellow)}
+.hist-bar{height:4px;background:var(--surface2);border-radius:2px;overflow:hidden}
+.hist-bar-fill{height:100%;border-radius:2px;transition:width .3s}
+
+/* ===== TIMELINE ===== */
+.tl-controls{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.tl-controls select{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:var(--radius-sm);font-size:0.85rem}
+.day-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:10px;overflow:hidden;transition:border-color .2s}
+.day-card.current{border-color:var(--accent)}
+.day-card.past{opacity:0.8}
+.card-hdr{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;cursor:pointer;user-select:none}
+.card-hdr:hover{background:var(--surface2)}
+.card-label{font-weight:700;font-size:0.92rem}
+.card-label .dt{font-weight:400;color:var(--text2);font-size:0.78rem;margin-left:6px}
+.card-badges{display:flex;gap:5px;flex-wrap:wrap}
+.badge{font-size:0.68rem;padding:2px 7px;border-radius:20px;font-weight:600}
+.badge-wb{background:var(--blue-dim);color:var(--accent)}
+.badge-type{background:var(--green-dim);color:var(--green)}
+.badge-rest{background:var(--surface2);color:var(--text2)}
+.badge-cold{background:var(--cyan-dim);color:var(--cyan)}
+.chev{color:var(--text2);transition:transform .2s;font-size:0.8rem}
+.card-hdr.open .chev{transform:rotate(180deg)}
+.card-body{display:none;padding:0 14px 14px}
+.card-body.open{display:block}
+.card-goals{background:var(--surface2);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:10px;font-size:0.82rem}
+.card-goals h4{color:var(--accent);font-size:0.78rem;margin-bottom:4px}
+.card-goals ul{padding-left:16px}
+.card-goals li{color:var(--text2);margin-bottom:3px}
+.ex-item{display:flex;align-items:center;gap:10px;padding:7px;border-radius:var(--radius-sm);margin-bottom:3px}
+.ex-item:hover{background:var(--surface2)}
+.ex-chk{width:20px;height:20px;border:2px solid var(--border);border-radius:5px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s}
+.ex-chk.checked{background:var(--green);border-color:var(--green)}
+.ex-chk.checked::after{content:'✓';color:#fff;font-size:0.7rem;font-weight:700}
+.ex-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ex-nm{font-weight:600;font-size:0.88rem}
+.ex-dt{font-size:0.75rem;color:var(--text2)}
+
+/* ===== EXERCISES LIB ===== */
+.ex-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:10px;overflow:hidden}
+.ex-card-hdr{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer}
+.ex-card-hdr h3{font-size:0.92rem;flex:1}
+.ex-card-phase{font-size:0.68rem;padding:3px 8px;border-radius:20px;background:var(--surface2);color:var(--text2);font-weight:600}
+.ex-card-body{display:none;padding:0 14px 14px}
+.ex-card-body.open{display:block}
+.ex-anim{background:var(--surface2);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;margin-bottom:10px;height:160px}
+.ex-desc{font-size:0.82rem;color:var(--text2);line-height:1.6}
+.ex-desc strong{color:var(--text)}
+.ex-lnk{display:inline-block;margin-top:6px;color:var(--accent);font-size:0.78rem;text-decoration:none;font-weight:600}
+.ex-lnk:hover{text-decoration:underline}
+
+/* ===== TRACKER ===== */
+.trk-section{margin-bottom:20px}
+.trk-section h3{font-size:0.88rem;margin-bottom:10px;color:var(--accent)}
+.trk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.trk-grp{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px}
+.trk-grp label{display:block;font-size:0.72rem;color:var(--text2);margin-bottom:4px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.trk-grp input,.trk-grp select{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:7px;border-radius:6px;font-size:0.88rem}
+.trk-btn{background:var(--accent);color:#fff;border:none;padding:9px 18px;border-radius:var(--radius-sm);font-weight:600;cursor:pointer;font-size:0.88rem;margin-top:10px}
+.trk-btn:hover{background:var(--accent2)}
+.trk-hist table{width:100%;border-collapse:collapse;font-size:0.78rem}
+.trk-hist th,.trk-hist td{padding:7px;text-align:left;border-bottom:1px solid var(--border)}
+.trk-hist th{color:var(--text2);font-weight:600;font-size:0.7rem;text-transform:uppercase}
+
+/* ===== TESTS ===== */
+.ms-list{list-style:none}
+.ms-item{display:flex;align-items:flex-start;gap:10px;padding:10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:7px}
+.ms-chk{width:22px;height:22px;border:2px solid var(--border);border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;transition:all .2s}
+.ms-chk.achieved{background:var(--green);border-color:var(--green)}
+.ms-chk.achieved::after{content:'✓';color:#fff;font-size:0.75rem;font-weight:700}
+.ms-when{font-size:0.7rem;color:var(--accent);font-weight:600}
+.ms-text{font-size:0.85rem}
+.ms-test{font-size:0.75rem;color:var(--text2);margin-top:3px}
+.test-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px}
+.test-card h4{font-size:0.88rem;margin-bottom:3px}
+.test-card .tw{font-size:0.72rem;color:var(--accent);font-weight:600;margin-bottom:6px}
+.test-card p{font-size:0.8rem;color:var(--text2)}
+
+/* Modal */
+.modal-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:100;align-items:center;justify-content:center;padding:16px}
+.modal-ov.open{display:flex}
+.modal-c{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);max-width:460px;width:100%;max-height:90vh;overflow-y:auto}
+.modal-h{display:flex;align-items:center;justify-content:space-between;padding:14px;border-bottom:1px solid var(--border)}
+.modal-h h3{font-size:1rem}
+.modal-x{background:none;border:none;color:var(--text2);font-size:1.4rem;cursor:pointer;line-height:1}
+.modal-b{padding:14px}
+.modal-anim{background:var(--surface2);border-radius:var(--radius-sm);height:200px;display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+
+/* SVG Animations */
+.anim-svg{width:100%;height:100%}
+.anim-svg line,.anim-svg circle{stroke-linecap:round}
+.anim-svg .bl{stroke:var(--text);stroke-width:3;fill:none}
+.anim-svg .bh{stroke:var(--text);stroke-width:2;fill:none}
+.anim-svg .sl{stroke:var(--border);stroke-width:2}
+.anim-svg .al{stroke:var(--accent);stroke-width:3;fill:none}
+.anim-svg .mh{fill:var(--accent);opacity:.3}
+@keyframes ap{0%,100%{transform:rotate(-20deg)}50%{transform:rotate(20deg)}}
+@keyframes hs{0%,100%{transform:rotate(0)}50%{transform:rotate(-55deg)}}
+@keyframes slr{0%,100%{transform:rotate(0)}50%{transform:rotate(-30deg)}}
+@keyframes hab{0%,100%{transform:rotate(0)}50%{transform:rotate(-25deg)}}
+@keyframes bl{0%,100%{transform:translateY(0)}50%{transform:translateY(-18px)}}
+@keyframes cl{0%,100%{transform:rotate(0)}50%{transform:rotate(-30deg)}}
+@keyframes cr{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes ms{0%,100%{transform:rotate(0)}50%{transform:rotate(15deg)}}
+@keyframes qp{0%,100%{opacity:.2}50%{opacity:.7}}
+@keyframes hc{0%,100%{transform:rotate(0)}50%{transform:rotate(-80deg)}}
+@keyframes tk{0%,100%{transform:rotate(-25deg)}50%{transform:rotate(0)}}
+@keyframes su{0%,100%{transform:translateY(0)}50%{transform:translateY(-20px)}}
+
+@media(max-width:600px){
+  .app{padding:6px}
+  nav button{font-size:.7rem;padding:8px 4px}
+  .card-badges{display:none}
+  .trk-grid{grid-template-columns:1fr 1fr}
+  .ex-row-top{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hdr">
+    <h1>Meniscus Repair Rehab</h1>
+    <p>Lateral meniscus posterior horn · Complex tear · Arthroscopic repair</p>
+  </div>
+  <div class="topbar" id="topbar">
+    <div class="topbar-row">
+      <div class="topbar-left">
+        <span class="topbar-day" id="topDay">—</span>
+        <span class="topbar-phase" id="topPhase"></span>
+      </div>
+      <div class="topbar-right">
+        <span class="topbar-surg" id="topSurg">Surgery 25 Feb 2026</span>
+      </div>
+    </div>
+    <div class="topbar-pbar"><div class="topbar-pfill" id="topPfill" style="width:0%"></div></div>
+    <div class="topbar-labels"><span id="topLeft"></span><span id="topRight"></span></div>
+  </div>
+  <nav id="mainNav">
+    <button class="active" data-tab="today">Today</button>
+    <button data-tab="timeline">Timeline</button>
+    <button data-tab="exercises">Exercises</button>
+    <button data-tab="tracker">Track</button>
+    <button data-tab="tests">Tests</button>
+  </nav>
+
+  <!-- TODAY -->
+  <div class="sec active" id="sec-today"><div id="todayContent"></div></div>
+  <!-- TIMELINE -->
+  <div class="sec" id="sec-timeline">
+    <div class="tl-controls"><select id="phaseFilter">
+      <option value="current">Current phase</option>
+      <option value="all">All days</option>
+      <option value="w1-2">Weeks 1–2</option>
+      <option value="w3-8">Weeks 3–8</option>
+      <option value="w9-16">Weeks 9–16</option>
+    </select></div>
+    <div id="tlContainer"></div>
+  </div>
+  <!-- EXERCISES -->
+  <div class="sec" id="sec-exercises"><div id="exLib"></div></div>
+  <!-- TRACKER -->
+  <div class="sec" id="sec-tracker">
+    <div class="trk-section">
+      <h3>Daily Log</h3>
+      <div class="trk-grid">
+        <div class="trk-grp"><label>Date</label><input type="date" id="logDate"/></div>
+        <div class="trk-grp"><label>Pain (0-10)</label><input type="number" id="logPain" min="0" max="10" placeholder="0"/></div>
+        <div class="trk-grp"><label>Swelling</label><select id="logSwell"><option value="0">0 – None</option><option value="1">1 – Mild</option><option value="2">2 – Moderate</option><option value="3">3 – Severe</option></select></div>
+        <div class="trk-grp"><label>Extension °</label><input type="number" id="logExt" min="-10" max="30" placeholder="0"/></div>
+        <div class="trk-grp"><label>Flexion °</label><input type="number" id="logFlex" min="0" max="160" placeholder="45"/></div>
+        <div class="trk-grp"><label>Notes</label><input type="text" id="logNotes" placeholder="Optional"/></div>
+      </div>
+      <button class="trk-btn" onclick="saveLog()">Save Entry</button>
+    </div>
+    <div class="trk-section"><h3>History</h3><div class="trk-hist" id="logHist"></div></div>
+  </div>
+  <!-- TESTS -->
+  <div class="sec" id="sec-tests">
+    <div class="info-box"><strong>Progress by criteria, not calendar.</strong> These tests help you and your PT track readiness.</div>
+    <h3 style="font-size:.88rem;margin:14px 0 10px;color:var(--accent)">Key Milestones</h3>
+    <ul class="ms-list" id="msList"></ul>
+    <h3 style="font-size:.88rem;margin:20px 0 10px;color:var(--accent)">Self-Tests</h3>
+    <div id="testCards"></div>
+  </div>
+  <details class="rf">
+    <summary>Red Flags — Contact surgeon immediately</summary>
+    <ul>
+      <li>Significant increase in swelling, heat, or redness</li>
+      <li>Fever</li>
+      <li>Mechanical locking/catching that is worsening</li>
+      <li>Calf pain/swelling or shortness of breath (DVT risk)</li>
+      <li>Sharp instability / giving-way episodes</li>
+    </ul>
+  </details>
+</div>
+
+<!-- Modal -->
+<div class="modal-ov" id="exModal">
+  <div class="modal-c">
+    <div class="modal-h"><h3 id="exModalTitle">Exercise</h3><button class="modal-x" onclick="closeModal()">&times;</button></div>
+    <div class="modal-b" id="exModalBody"></div>
+  </div>
+</div>
+
+<script>
+// ==================== CONSTANTS ====================
+const SURGERY = '2026-02-25';
+
+// ==================== EXERCISE DEFINITIONS ====================
+const EX = {
+  ankle_pumps: { name:'Ankle Pumps', phase:'Day 0+', desc:'Lying down, pump foot up (toes toward shin) and down (toes away). Prevents clots and reduces swelling.', muscles:'Calf, anterior tibialis', link:'https://healthy.kaiserpermanente.org/health-wellness/health-encyclopedia/he.how-to-do-ankle-pumps.acd9350', anim:'ap' },
+  quad_set: { name:'Quad Set (Isometric)', phase:'Day 0+', desc:'Leg straight, tighten thigh by pressing back of knee into surface. Hold 5–6 sec. Priority #1 — prevents quad atrophy.', muscles:'Quadriceps', link:'https://orthoinfo.aaos.org/en/recovery/knee-conditioning-program/', anim:'qs' },
+  heel_slide: { name:'Heel Slides', phase:'Day 1+', desc:'Lying on back, slowly slide heel toward buttock, bending knee. Go only as far as comfortable within ROM limit. Slide back.', muscles:'ROM / flexion', link:'https://healthy.kaiserpermanente.org/health-wellness/health-encyclopedia/he.how-to-do-heel-slides.acd9470', anim:'hs' },
+  heel_prop: { name:'Passive Knee Extension (Heel Prop)', phase:'Day 0+', desc:'Place heel on rolled towel so knee hangs unsupported. Let gravity straighten knee. Full extension (0°) is PRIORITY #1.', muscles:'Extension ROM', link:'https://healthy.kaiserpermanente.org/health-wellness/health-encyclopedia/he.how-to-do-the-passive-knee-stretch.acd9473', anim:'hp' },
+  slr: { name:'Straight-Leg Raise (SLR)', phase:'Day 1+', desc:'Lying on back, tighten quad first, then lift entire leg ~30° keeping knee straight. Lower slowly. Only if no extension lag.', muscles:'Quadriceps, hip flexors', link:'https://healthy.kaiserpermanente.org/health-wellness/health-encyclopedia/he.how-to-do-straight-leg-raises.acd9466', anim:'slr' },
+  hip_ab: { name:'Hip Abduction (Side-Lying)', phase:'Day 2+', desc:'Lie on good side. Keep operated leg straight and lift sideways. Lower slowly. Strengthens lateral hip stabilizers.', muscles:'Glute medius, TFL', anim:'hab' },
+  clamshell: { name:'Clamshell', phase:'Week 3+', desc:'Side-lying, knees bent ~45°, feet together. Open top knee like a clamshell, feet stay touching. Close slowly.', muscles:'Glute medius, external rotators', link:'https://healthy.kaiserpermanente.org/health-wellness/health-encyclopedia/he.hip-arthritis-exercises.bo1540', anim:'cl' },
+  bridge: { name:'Bridge (Glute Bridge)', phase:'Week 3+', desc:'Lying on back, knees bent ~45°, feet flat. Push through heels to lift hips. Squeeze glutes at top. Lower slowly.', muscles:'Glutes, hamstrings', anim:'bl' },
+  calf_raise: { name:'Calf Raises', phase:'Week 3+', desc:'Standing with support, rise up on toes, hold briefly, lower slowly. Start bilateral, progress to single leg.', muscles:'Gastrocnemius, soleus', anim:'cr' },
+  bike: { name:'Stationary Bicycle', phase:'Week 3+', desc:'High seat, very light resistance, high cadence. Focus on ROM and gentle aerobic work. No standing, no hard efforts.', muscles:'Aerobic / ROM', anim:'bk' },
+  mini_squat: { name:'Mini Squat / Wall Slide', phase:'Week 4+', desc:'Back against wall or hold support. Bend knees 30–45° only (shallow!). Weight through heels, knees over toes. Rise slowly.', muscles:'Quadriceps, glutes', anim:'ms' },
+  tke: { name:'Terminal Knee Extension (TKE)', phase:'Week 5+', desc:'Standing with band behind knee. Start with knee slightly bent (~25°), straighten against band. Targets last degrees of extension.', muscles:'VMO, quadriceps', link:'https://healthy.kaiserpermanente.org/health-wellness/health-encyclopedia/he.how-to-do-short-arc-terminal-knee-extensions-while-standing.acd9354', anim:'tk' },
+  ham_curl: { name:'Hamstring Curl', phase:'Week 5+ (light)', desc:'Standing or prone, curl heel toward buttock against light resistance. START VERY LIGHT — posterior horn = conservative hamstring loading.', muscles:'Hamstrings', anim:'hc' },
+  step_up: { name:'Step-Up / Step-Down', phase:'Week 6+', desc:'Step onto low platform (10–15 cm), drive through heel. Step down slowly with control. Eccentric step-downs are excellent.', muscles:'Quadriceps, glutes', anim:'su' },
+  single_bal: { name:'Single-Leg Balance', phase:'Week 5+', desc:'Stand on operated leg near wall. Hold as long as possible. Progress: eyes closed, unstable surface, perturbations.', muscles:'Proprioception, stabilizers', anim:'sb' },
+  rdl: { name:'Romanian Deadlift (RDL)', phase:'Week 7+', desc:'Hinge at hips, back flat, slight knee bend. Lower weight along legs, drive hips forward to stand. Start very light.', muscles:'Hamstrings, glutes, erectors', anim:'rd' },
+  leg_press: { name:'Single-Leg Leg Press', phase:'Week 8+', desc:'Controlled ROM on leg press. Light to moderate load. Great for building single-leg strength safely.', muscles:'Quadriceps, glutes', anim:'lp' },
+  lat_lunge: { name:'Lateral Lunge', phase:'Week 9+', desc:'Step sideways, bend stepping knee, keep other leg straight. Short range, NO twisting. Control throughout.', muscles:'Adductors, glutes, quads', anim:'ll' },
+  seated_quad_ext: { name:'Seated Knee Extension (Short Arc)', phase:'Day 1+', desc:'Sit upright, back straight. Tighten quad of operated leg, extend knee and lift foot ~2 cm off floor. Hold tension a few seconds, lower slowly. Do NOT lean back! (HUS physio protocol)', muscles:'Quadriceps (VMO focus)', anim:'sqe' },
+  prone_ham_curl: { name:'Prone Hamstring Curl (Gentle)', phase:'Day 1+', desc:'Lying face down, hips and knees aligned. Gently curl operated leg heel toward buttock within allowed ROM (0–90°). Hold end position a few seconds, lower slowly. Hip must NOT lift off surface. Can also be done standing. (HUS physio protocol)', muscles:'Hamstrings (gentle)', anim:'phc' },
+  calf_stretch: { name:'Calf Stretch (Band)', phase:'Day 1+', desc:'Sit with operated leg straight. Place band or towel around the ball of your foot. Gently pull toward you to feel stretch in calf. Hold ~20 seconds. (HUS physio protocol)', muscles:'Gastrocnemius, soleus', anim:'cs' },
+  ham_stretch: { name:'Hamstring Stretch (Seated)', phase:'Day 1+', desc:'Sit on table or sofa edge. Operated leg straight in front, other foot on floor. Lean torso forward keeping back straight until you feel stretch behind the knee/thigh. Hold ~20 seconds. (HUS physio protocol)', muscles:'Hamstrings', anim:'hst' },
+};
+
+// ==================== DAILY SCHEDULE ENGINE ====================
+// Surgery = Wed 25 Feb 2026. dayOfWeek: 0=Sun..6=Sat
+function dayOfWeek(dayNum) {
+  const d = new Date(SURGERY + 'T12:00:00');
+  d.setDate(d.getDate() + dayNum);
+  return d.getDay();
+}
+function dateStr(dayNum) {
+  const d = new Date(SURGERY + 'T12:00:00');
+  d.setDate(d.getDate() + dayNum);
+  return d.toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short' });
+}
+function isoDate(dayNum) {
+  const d = new Date(SURGERY + 'T12:00:00');
+  d.setDate(d.getDate() + dayNum);
+  return d.toISOString().slice(0,10);
+}
+const DOW_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+// Returns { dayType, wb, rom, bjj, cold, focus, exercises:[{id, sessions, freq, sets}], goals, note }
+function getDayPlan(dayNum) {
+  if (dayNum < 0) return { dayType:'rest', wb:'—', rom:'—', bjj:'No', cold:null, focus:'Pre-op preparation', exercises:[], goals:['Review rehab plan','Prepare home setup (ice, towels, crutches)'], note:null };
+
+  // ===== DAYS 0-14 (daily detail) =====
+  if (dayNum === 0) return { dayType:'training', wb:'Toe-Touch Only', rom:'Gentle, 0° priority', bjj:'No', focus:'Extension + Swelling Control',
+    cold: { text:'Ice + compression + elevation: 20 min on / 20 min off. Elevate above heart. Compression wrap at all times.', sessions: 6 },
+    goals:['Control swelling','Restore full extension (0°)','Wake up the quad'],
+    exercises:[
+      { id:'ankle_pumps', sessions:10, freq:'every waking hour', sets:'1–2 min' },
+      { id:'quad_set', sessions:5, freq:'5× across the day', sets:'10 reps (5–6 sec hold)' },
+      { id:'heel_prop', sessions:4, freq:'3–5× per day', sets:'1–2 min hold' },
+    ] };
+  if (dayNum === 1) return { dayType:'training', wb:'Toe-Touch (10–20%)', rom:'Target 30–45°', bjj:'No', focus:'Extension + Gentle Flexion',
+    cold: { text:'Ice + compression: 20 min on / 20 min off, 5-6× daily. Elevate between sessions.', sessions: 6 },
+    goals:['Maintain 0° extension','Start gentle flexion','Swelling control'],
+    exercises:[
+      { id:'ankle_pumps', sessions:10, freq:'every waking hour', sets:'1–2 min' },
+      { id:'quad_set', sessions:3, freq:'3× per day', sets:'10 reps' },
+      { id:'seated_quad_ext', sessions:3, freq:'3× per day', sets:'5–20 reps (HUS)' },
+      { id:'heel_slide', sessions:3, freq:'3× per day', sets:'10 reps (target 30–45°)' },
+      { id:'slr', sessions:3, freq:'3× per day', sets:'8–10 reps (only if no ext. lag)' },
+      { id:'prone_ham_curl', sessions:3, freq:'3× per day', sets:'5–20 reps gentle (HUS)' },
+      { id:'calf_stretch', sessions:1, freq:'1× today', sets:'3–5 reps, hold 20 sec (HUS)' },
+      { id:'ham_stretch', sessions:1, freq:'1× today', sets:'3–5 reps, hold 20 sec (HUS)' },
+      { id:'heel_prop', sessions:3, freq:'3× per day', sets:'1–2 min hold' },
+    ] };
+  if (dayNum === 2) return { dayType:'training', wb:'Toe-Touch (10–20%)', rom:'Target 45–60°', bjj:'No', focus:'Swelling Control + Quad',
+    cold: { text:'Ice + compression: 20 min, 4-5× daily. Always after exercise.', sessions: 5 },
+    goals:['Continue swelling control','Improve quad activation'],
+    exercises:[
+      { id:'ankle_pumps', sessions:10, freq:'every waking hour', sets:'1–2 min' },
+      { id:'quad_set', sessions:3, freq:'3× per day', sets:'10–12 reps' },
+      { id:'seated_quad_ext', sessions:3, freq:'3× per day', sets:'5–20 reps (HUS)' },
+      { id:'heel_slide', sessions:3, freq:'3× per day', sets:'10 reps (target 45–60°)' },
+      { id:'slr', sessions:3, freq:'3× per day', sets:'8–10 reps' },
+      { id:'prone_ham_curl', sessions:3, freq:'3× per day', sets:'5–20 reps gentle (HUS)' },
+      { id:'hip_ab', sessions:2, freq:'2× per day', sets:'10 reps' },
+      { id:'calf_stretch', sessions:1, freq:'1× today', sets:'3–5 reps, hold 20 sec (HUS)' },
+      { id:'ham_stretch', sessions:1, freq:'1× today', sets:'3–5 reps, hold 20 sec (HUS)' },
+      { id:'heel_prop', sessions:3, freq:'3× per day', sets:'1–2 min hold' },
+    ] };
+  if (dayNum === 3) return { dayType:'training', wb:'Toe-Touch (10–20%)', rom:'Toward 60°', bjj:'No', focus:'Extension + Flexion',
+    cold: { text:'Ice + compression: 15–20 min, 4-5× daily. After exercise.', sessions: 5 },
+    goals:['Keep extension full','Increase flexion gently'],
+    exercises:[
+      { id:'ankle_pumps', sessions:8, freq:'every waking hour', sets:'1–2 min' },
+      { id:'quad_set', sessions:3, freq:'3× per day', sets:'10–12 reps' },
+      { id:'seated_quad_ext', sessions:3, freq:'3× per day', sets:'5–20 reps (HUS)' },
+      { id:'heel_slide', sessions:3, freq:'3× per day', sets:'10 reps (toward 60°)' },
+      { id:'slr', sessions:3, freq:'3× per day', sets:'10 reps' },
+      { id:'prone_ham_curl', sessions:3, freq:'3× per day', sets:'5–20 reps gentle (HUS)' },
+      { id:'hip_ab', sessions:3, freq:'3× per day', sets:'10 reps' },
+      { id:'calf_stretch', sessions:1, freq:'1× today', sets:'3–5 reps, hold 20 sec (HUS)' },
+      { id:'ham_stretch', sessions:1, freq:'1× today', sets:'3–5 reps, hold 20 sec (HUS)' },
+      { id:'heel_prop', sessions:3, freq:'3× per day', sets:'1–2 min hold' },
+    ] };
+  if (dayNum >= 4 && dayNum <= 5) return { dayType:'training', wb:'Toe-Touch (10–20%)', rom:'Target 60–75°', bjj:'No', focus:'Stable Swelling + ROM',
+    cold: { text:'Ice: 15–20 min, 3-4× daily (especially after exercise). Compression wrap.', sessions: 4 },
+    goals:['Stable swelling','Extension 0°','Flexion ~60–75°'],
+    exercises:[
+      { id:'ankle_pumps', sessions:8, freq:'every waking hour', sets:'1–2 min' },
+      { id:'quad_set', sessions:3, freq:'3 sessions', sets:'10 reps' },
+      { id:'seated_quad_ext', sessions:3, freq:'3 sessions', sets:'5–20 reps (HUS)' },
+      { id:'heel_slide', sessions:3, freq:'3 sessions', sets:'10 reps' },
+      { id:'slr', sessions:3, freq:'3 sessions', sets:'10 reps' },
+      { id:'prone_ham_curl', sessions:3, freq:'3 sessions', sets:'5–20 reps gentle (HUS)' },
+      { id:'hip_ab', sessions:3, freq:'3 sessions', sets:'10 reps' },
+      { id:'calf_stretch', sessions:1, freq:'1× today', sets:'3–5 reps, hold 20 sec (HUS)' },
+      { id:'ham_stretch', sessions:1, freq:'1× today', sets:'3–5 reps, hold 20 sec (HUS)' },
+      { id:'heel_prop', sessions:3, freq:'3 sessions', sets:'1–2 min hold' },
+    ], note:'Perform 2–3 short sessions throughout the day' };
+  if (dayNum >= 6 && dayNum <= 7) return { dayType:'training', wb:'Toe-Touch (10–20%)', rom:'Target 75–90° (don\'t force)', bjj:'No', focus:'Week 1 Goals',
+    cold: { text:'Ice: 15–20 min, 3× daily (after exercises). Compression as needed.', sessions: 3 },
+    goals:['Full extension (0°)','Flexion ~75–90°','Good quad activation','SLR without extension lag'],
+    exercises:[
+      { id:'ankle_pumps', sessions:8, freq:'every waking hour', sets:'1–2 min' },
+      { id:'quad_set', sessions:3, freq:'3 sessions', sets:'12 reps' },
+      { id:'seated_quad_ext', sessions:3, freq:'3 sessions', sets:'5–20 reps (HUS)' },
+      { id:'heel_slide', sessions:3, freq:'3 sessions', sets:'10 reps (up to 90° max)' },
+      { id:'slr', sessions:3, freq:'3 sessions', sets:'10 reps' },
+      { id:'prone_ham_curl', sessions:3, freq:'3 sessions', sets:'5–20 reps gentle (HUS)' },
+      { id:'hip_ab', sessions:3, freq:'3 sessions', sets:'10 reps' },
+      { id:'calf_stretch', sessions:1, freq:'1× today', sets:'3–5 reps, hold 20 sec (HUS)' },
+      { id:'ham_stretch', sessions:1, freq:'1× today', sets:'3–5 reps, hold 20 sec (HUS)' },
+      { id:'heel_prop', sessions:3, freq:'3 sessions', sets:'1–2 min hold' },
+    ], note: dayNum===7 ? 'WEEK 1 CHECK: Full extension? SLR without lag? Swelling stable?' : null };
+  if (dayNum >= 8 && dayNum <= 10) return { dayType:'training', wb:'20–30% PWB', rom:'Maintain 0–90°', bjj:'No', focus:'ROM + Loading',
+    cold: { text:'Ice after exercise: 15 min. Transition to activity-based icing.', sessions: 3 },
+    goals:['Maintain 0–90° ROM','Low swelling','Increase WB to 20–30%'],
+    exercises:[
+      { id:'ankle_pumps', sessions:6, freq:'every 2 hours', sets:'1–2 min' },
+      { id:'quad_set', sessions:3, freq:'3 sessions', sets:'12 reps' },
+      { id:'seated_quad_ext', sessions:3, freq:'3 sessions', sets:'5–20 reps (HUS)' },
+      { id:'heel_slide', sessions:3, freq:'3 sessions', sets:'10 reps (cap ~90°)' },
+      { id:'slr', sessions:3, freq:'3 sessions', sets:'10 reps' },
+      { id:'prone_ham_curl', sessions:3, freq:'3 sessions', sets:'5–20 reps gentle (HUS)' },
+      { id:'hip_ab', sessions:3, freq:'3 sessions', sets:'10 reps' },
+      { id:'calf_stretch', sessions:1, freq:'1× today', sets:'3–5 reps, hold 20 sec (HUS)' },
+      { id:'ham_stretch', sessions:1, freq:'1× today', sets:'3–5 reps, hold 20 sec (HUS)' },
+      { id:'heel_prop', sessions:3, freq:'3 sessions', sets:'1–2 min hold' },
+    ], note:'Gentle prone hamstring curls per HUS protocol (within 0–90° ROM). No twisting or kneeling.' };
+  if (dayNum >= 11 && dayNum <= 14) return { dayType:'training', wb:'20–30% PWB', rom:'Flexion close to 90°', bjj:'No', focus:'Quad + Gait',
+    cold: { text:'Ice after exercise only: 15 min. Phase out compression wrap if minimal swelling.', sessions: 2 },
+    goals:['Full extension (0°)','Flexion close to 90°','Swelling trending down','Stronger quad, cleaner gait'],
+    exercises:[
+      { id:'ankle_pumps', sessions:6, freq:'every 2 hours', sets:'1–2 min' },
+      { id:'quad_set', sessions:3, freq:'3 sessions', sets:'12 reps' },
+      { id:'seated_quad_ext', sessions:3, freq:'3 sessions', sets:'5–20 reps (HUS)' },
+      { id:'heel_slide', sessions:3, freq:'3 sessions', sets:'10 reps' },
+      { id:'slr', sessions:3, freq:'3 sessions', sets:'10 reps' },
+      { id:'prone_ham_curl', sessions:3, freq:'3 sessions', sets:'5–20 reps gentle (HUS)' },
+      { id:'hip_ab', sessions:3, freq:'3 sessions', sets:'10 reps' },
+      { id:'calf_stretch', sessions:1, freq:'1× today', sets:'3–5 reps, hold 20 sec (HUS)' },
+      { id:'ham_stretch', sessions:1, freq:'1× today', sets:'3–5 reps, hold 20 sec (HUS)' },
+      { id:'heel_prop', sessions:3, freq:'3 sessions', sets:'1–2 min hold' },
+    ], note: dayNum===14 ? '2-WEEK CHECKPOINT: Extension full? Flexion ~90°? Swelling controlled? → If yes, advance to Week 3.' : null };
+
+  // ===== WEEKS 3-8 =====
+  const dow = dayOfWeek(dayNum);
+  // Default weekly schedule: Mon/Wed/Fri/Sat = strength, Tue/Thu = cycling, Sun = rest
+  const weekNum = Math.floor(dayNum / 7) + 1;
+
+  if (dayNum >= 15 && dayNum <= 21) { // Week 3
+    if (dow === 0) return restDay(dayNum, '25–50% PWB', '0–100°');
+    if (dow === 2 || dow === 4) return cyclingDay(dayNum, '25–50% PWB', '0–100°', '5–10 min, very light, ROM focus');
+    return { dayType:'training', wb:'25–50% PWB', rom:'0–100° (up to 110° if calm)', bjj:'No mat return', focus:'Gait + Early Strength',
+      cold:null, goals:['Better gait with crutches','No increased effusion next day','Start bike for ROM'],
+      exercises:[
+        { id:'bike', sessions:1, freq:'1× today', sets:'5–10 min (very light, ROM)' },
+        { id:'calf_raise', sessions:1, freq:'1× today', sets:'2–3 × 12' },
+        { id:'bridge', sessions:1, freq:'1× today', sets:'2–3 × 10' },
+        { id:'clamshell', sessions:1, freq:'1× today', sets:'2–3 × 12' },
+        { id:'quad_set', sessions:2, freq:'2× today', sets:'12 reps' },
+        { id:'seated_quad_ext', sessions:2, freq:'2× today', sets:'10–20 reps (HUS)' },
+        { id:'heel_slide', sessions:2, freq:'2× today', sets:'10 reps' },
+        { id:'slr', sessions:2, freq:'2× today', sets:'10 reps' },
+        { id:'prone_ham_curl', sessions:2, freq:'2× today', sets:'10–20 reps (HUS)' },
+        { id:'calf_stretch', sessions:1, freq:'1× today', sets:'3–5 reps, hold 20 sec (HUS)' },
+        { id:'ham_stretch', sessions:1, freq:'1× today', sets:'3–5 reps, hold 20 sec (HUS)' },
+        { id:'heel_prop', sessions:2, freq:'2× today', sets:'1–2 min hold' },
+      ] };
+  }
+  if (dayNum >= 22 && dayNum <= 28) { // Week 4
+    if (dow === 0) return restDay(dayNum, '50–75% PWB', '0–110°');
+    if (dow === 2 || dow === 4) return cyclingDay(dayNum, '50–75% PWB', '0–110°', '10–15 min, light');
+    return { dayType:'training', wb:'50–75% PWB', rom:'0–110°', bjj:'No sparring/guard/leg entanglements', focus:'Quad Control + Gait',
+      cold:null, goals:['Cleaner gait','Better quad control','ROM toward 110°'],
+      exercises:[
+        { id:'bike', sessions:1, freq:'1× today', sets:'10–15 min (light)' },
+        { id:'calf_raise', sessions:1, freq:'1× today', sets:'3 × 12–15' },
+        { id:'bridge', sessions:1, freq:'1× today', sets:'3 × 10–12' },
+        { id:'clamshell', sessions:1, freq:'1× today', sets:'3 × 12–15' },
+        { id:'mini_squat', sessions:1, freq:'1× today', sets:'2–3 × 8–10 (0–45° only)' },
+        { id:'seated_quad_ext', sessions:2, freq:'2× today', sets:'10–20 reps (HUS)' },
+        { id:'prone_ham_curl', sessions:2, freq:'2× today', sets:'10–20 reps (HUS)' },
+        { id:'calf_stretch', sessions:1, freq:'1× today', sets:'3–5 reps, hold 20 sec (HUS)' },
+        { id:'ham_stretch', sessions:1, freq:'1× today', sets:'3–5 reps, hold 20 sec (HUS)' },
+      ] };
+  }
+  if (dayNum >= 29 && dayNum <= 35) { // Week 5
+    if (dow === 0) return restDay(dayNum, 'WBAT', '~110–120°');
+    if (dow === 2 || dow === 4) return cyclingDay(dayNum, 'WBAT', '~110–120°', '15–30 min, easy–moderate');
+    return { dayType:'training', wb:'WBAT → full load', rom:'~110–120°', bjj:'Upper-body drills only', focus:'Strength + Balance',
+      cold:null, goals:['Near-normal walking','ROM toward 110–120°','No reactive swelling'],
+      exercises:[
+        { id:'bike', sessions:1, freq:'1× today', sets:'10–20 min' },
+        { id:'mini_squat', sessions:1, freq:'1× today', sets:'2–3 × 8–12 (0–60°)' },
+        { id:'bridge', sessions:1, freq:'1× today', sets:'3 × 10–12 (progressions)' },
+        { id:'calf_raise', sessions:1, freq:'1× today', sets:'3 × 12–15' },
+        { id:'single_bal', sessions:1, freq:'1× today', sets:'3 × 20–30 sec (supported)' },
+        { id:'ham_curl', sessions:1, freq:'1× today', sets:'2 × 10 (VERY light only)' },
+        { id:'tke', sessions:1, freq:'1× today', sets:'2–3 × 12 (band)' },
+      ], note:'⚠️ Hamstring curls: very light. Posterior horn = conservative loading.' };
+  }
+  if (dayNum >= 36 && dayNum <= 42) { // Week 6
+    if (dow === 0) return restDay(dayNum, 'FWB', '~120°');
+    if (dow === 2 || dow === 4) return cyclingDay(dayNum, 'FWB', '~120°', '20–30 min');
+    return { dayType:'training', wb:'Progress to FWB', rom:'~120°', bjj:'No sparring/takedowns/twisting', focus:'Gait + Single-Leg',
+      cold:null, goals:['Full extension, flexion ~120°','Normal gait','Better single-leg control'],
+      exercises:[
+        { id:'mini_squat', sessions:1, freq:'1× today', sets:'3 × 8–12 (0–60°)' },
+        { id:'step_up', sessions:1, freq:'1× today', sets:'2–3 × 8–10 (low step)' },
+        { id:'bridge', sessions:1, freq:'1× today', sets:'3 × 8–10 (single-leg supported)' },
+        { id:'ham_curl', sessions:1, freq:'1× today', sets:'2–3 × 10 (light–moderate)' },
+        { id:'tke', sessions:1, freq:'1× today', sets:'3 × 12' },
+        { id:'single_bal', sessions:1, freq:'1× today', sets:'3 × 30 sec' },
+        { id:'bike', sessions:1, freq:'1× today', sets:'20–30 min' },
+      ], note: dayNum===42 ? 'WEEK 6 CHECK: FWB criteria met? Normal gait? Flexion ~120°?' : null };
+  }
+  if (dayNum >= 43 && dayNum <= 49) { // Week 7
+    if (dow === 0) return restDay(dayNum, 'FWB', 'Full');
+    if (dow === 2 || dow === 4) return cyclingDay(dayNum, 'FWB', 'Full', '20–30+ min');
+    return { dayType:'training', wb:'FWB', rom:'Full or near-full', bjj:'No rolling/guard/inversion', focus:'Strength + Dynamic Control',
+      cold:null, goals:['Build strength without swelling','Improve dynamic control'],
+      exercises:[
+        { id:'mini_squat', sessions:1, freq:'1× today', sets:'3 × 10–12 (wall slide 0–60°)' },
+        { id:'step_up', sessions:1, freq:'1× today', sets:'3 × 10 (+ lateral)' },
+        { id:'ham_curl', sessions:1, freq:'1× today', sets:'3 × 10' },
+        { id:'rdl', sessions:1, freq:'1× today', sets:'2–3 × 8 (light)' },
+        { id:'single_bal', sessions:1, freq:'1× today', sets:'progressions' },
+        { id:'bike', sessions:1, freq:'1× today', sets:'20–30+ min' },
+      ] };
+  }
+  if (dayNum >= 50 && dayNum <= 56) { // Week 8
+    if (dow === 0) return restDay(dayNum, 'FWB', 'Full');
+    if (dow === 2 || dow === 4) return cyclingDay(dayNum, 'FWB', 'Full', '30+ min, easy outdoor OK');
+    return { dayType:'training', wb:'FWB', rom:'Full', bjj:'No rolling. Upper-body tech only.', focus:'Consistency + Prep for Phase 2',
+      cold:null, goals:['Consistent training without next-day swelling','Prepare for weeks 9–16'],
+      exercises:[
+        { id:'mini_squat', sessions:1, freq:'1× today', sets:'progress load/reps' },
+        { id:'step_up', sessions:1, freq:'1× today', sets:'progress' },
+        { id:'ham_curl', sessions:1, freq:'1× today', sets:'progress' },
+        { id:'rdl', sessions:1, freq:'1× today', sets:'progress' },
+        { id:'leg_press', sessions:1, freq:'1× today', sets:'light, controlled ROM' },
+        { id:'single_bal', sessions:1, freq:'1× today', sets:'progress' },
+        { id:'bike', sessions:1, freq:'1× today', sets:'30+ min' },
+      ], note: dayNum===56 ? 'WEEK 8 CHECK: Consistent training without swelling? Ready for strength phase?' : null };
+  }
+
+  // ===== WEEKS 9-16 =====
+  // Mon/Wed/Fri = strength, Tue/Thu/Sat = cycling, Sun = rest
+  if (dayNum >= 57 && dayNum <= 70) { // Weeks 9-10
+    if (dow === 0) return restDay(dayNum, 'FWB', 'Full');
+    if (dow === 2 || dow === 4 || dow === 6) return cyclingDay(dayNum, 'FWB', 'Full', '20–45 min, easy–moderate, high cadence');
+    return { dayType:'training', wb:'FWB', rom:'Full', bjj:'Grip fighting + hand pummeling only', focus:'Single-Leg Strength',
+      cold:null, goals:['Full ROM','No post-workout swelling','Stronger single-leg control'],
+      exercises:[
+        { id:'mini_squat', sessions:1, freq:'1× today', sets:'squat to chair' },
+        { id:'step_up', sessions:1, freq:'1× today', sets:'step-ups + lateral + step-downs' },
+        { id:'lat_lunge', sessions:1, freq:'1× today', sets:'2–3 × 8 (short range, no twist)' },
+        { id:'leg_press', sessions:1, freq:'1× today', sets:'single-leg, light–moderate' },
+        { id:'ham_curl', sessions:1, freq:'1× today', sets:'3 × 10' },
+        { id:'rdl', sessions:1, freq:'1× today', sets:'3 × 8–10 (light)' },
+        { id:'calf_raise', sessions:1, freq:'1× today', sets:'3 × 15' },
+        { id:'bridge', sessions:1, freq:'1× today', sets:'variations' },
+        { id:'clamshell', sessions:1, freq:'1× today', sets:'3 × 12' },
+        { id:'single_bal', sessions:1, freq:'1× today', sets:'uneven surface' },
+      ] };
+  }
+  if (dayNum >= 71 && dayNum <= 84) { // Weeks 11-12
+    if (dow === 0) return restDay(dayNum, 'FWB', 'Full');
+    if (dow === 2 || dow === 4 || dow === 6) return cyclingDay(dayNum, 'FWB', 'Full', '30–60 min. Add cadence pickups.');
+    return { dayType:'training', wb:'FWB', rom:'Full', bjj:'Tech drilling (upper-body) at low intensity', focus:'Load Tolerance',
+      cold:null, goals:['Better load tolerance','Strength trending ~80% LSI','No reactive swelling'],
+      exercises:[
+        { id:'mini_squat', sessions:1, freq:'1× today', sets:'deeper squat + single-leg squat to box' },
+        { id:'step_up', sessions:1, freq:'1× today', sets:'progressions' },
+        { id:'leg_press', sessions:1, freq:'1× today', sets:'single-leg, increase load' },
+        { id:'ham_curl', sessions:1, freq:'1× today', sets:'progress' },
+        { id:'rdl', sessions:1, freq:'1× today', sets:'moderate load' },
+        { id:'calf_raise', sessions:1, freq:'1× today', sets:'3 × 15' },
+        { id:'single_bal', sessions:1, freq:'1× today', sets:'perturbation training' },
+      ], note: dayNum===84 ? 'MONTH 3 CHECK: Strength ~80% LSI? No reactive swelling? Good dynamic control?' : null };
+  }
+  if (dayNum >= 85 && dayNum <= 98) { // Weeks 13-14
+    if (dow === 0) return restDay(dayNum, 'FWB', 'Full');
+    if (dow === 2 || dow === 4 || dow === 6) return cyclingDay(dayNum, 'FWB', 'Full', '45–75 min, seated climbs, no sprints');
+    return { dayType:'training', wb:'FWB', rom:'Full', bjj:'Cooperative drilling 20–30%', focus:'Sport Prep',
+      cold:null, goals:['Knee quiet after higher loads','Ready for return-to-activity phase'],
+      exercises:[
+        { id:'leg_press', sessions:1, freq:'1× today', sets:'single-leg focus' },
+        { id:'step_up', sessions:1, freq:'1× today', sets:'step-downs, single-leg' },
+        { id:'mini_squat', sessions:1, freq:'1× today', sets:'single-leg squat to box' },
+        { id:'ham_curl', sessions:1, freq:'1× today', sets:'progress' },
+        { id:'bridge', sessions:1, freq:'1× today', sets:'single-leg bridges' },
+        { id:'clamshell', sessions:1, freq:'1× today', sets:'hip/glute variations' },
+        { id:'single_bal', sessions:1, freq:'1× today', sets:'deceleration (no pivot)' },
+      ], note:'Running ONLY if cleared: full ROM, no effusion, SL control, strength ≥80%' };
+  }
+  if (dayNum >= 99 && dayNum <= 112) { // Weeks 15-16
+    if (dow === 0) return restDay(dayNum, 'FWB', 'Full');
+    if (dow === 2 || dow === 4 || dow === 6) return cyclingDay(dayNum, 'FWB', 'Full', '60–90 min, light tempo OK');
+    return { dayType:'training', wb:'FWB', rom:'Full', bjj:'Tech drilling 20–40% cooperative', focus:'4-Month Checkpoint',
+      cold:null, goals:['Tolerate harder strength work','Prepare for running/agility + BJJ return'],
+      exercises:[
+        { id:'leg_press', sessions:1, freq:'1× today', sets:'single-leg, progress' },
+        { id:'step_up', sessions:1, freq:'1× today', sets:'step-downs, progress' },
+        { id:'mini_squat', sessions:1, freq:'1× today', sets:'single-leg squat to box' },
+        { id:'ham_curl', sessions:1, freq:'1× today', sets:'progress' },
+        { id:'rdl', sessions:1, freq:'1× today', sets:'progress' },
+        { id:'calf_raise', sessions:1, freq:'1× today', sets:'3 × 15' },
+        { id:'single_bal', sessions:1, freq:'1× today', sets:'perturbation work' },
+      ], note:'4-MONTH CHECKPOINT. NOT automatic clearance. Walk-jog if cleared. Full BJJ: 6–9 months.' };
+  }
+  // Beyond week 16
+  return { dayType:'training', wb:'FWB', rom:'Full', bjj:'Criteria-based progression', focus:'Return to Sport Phase',
+    cold:null, goals:['Continue strength progression','Criteria-based activity return'],
+    exercises:[], note:'Follow PT/surgeon guidance for return-to-sport progression.' };
+}
+
+function restDay(dayNum, wb, rom) {
+  return { dayType:'rest', wb, rom, bjj:'No', focus:'Rest / Active Recovery', cold:null,
+    goals:['Let the knee recover','Light movement only','Monitor swelling'],
+    exercises:[
+      { id:'ankle_pumps', sessions:4, freq:'4× today', sets:'1–2 min' },
+      { id:'heel_prop', sessions:2, freq:'2× today', sets:'1–2 min hold' },
+    ], note:'Rest day — keep knee moving gently, avoid stiffness.' };
+}
+function cyclingDay(dayNum, wb, rom, bikeDetail) {
+  const week = Math.floor(dayNum / 7) + 1;
+  const baseEx = [{ id:'bike', sessions:1, freq:'1× today', sets:bikeDetail }];
+  if (week <= 4) {
+    baseEx.push({ id:'heel_slide', sessions:1, freq:'1× today', sets:'10 reps (maintenance)' });
+    baseEx.push({ id:'heel_prop', sessions:1, freq:'1× today', sets:'1–2 min hold' });
+  }
+  return { dayType:'cycling', wb, rom, bjj:'No', focus:'Aerobic / Active Recovery', cold:null,
+    goals:['Aerobic base','ROM maintenance','No hard efforts'],
+    exercises: baseEx, note:'Cycling day — high cadence, low torque. No standing climbs.' };
+}
+
+// ==================== STATE ====================
+const daily = JSON.parse(localStorage.getItem('rehab_daily') || '{}');
+const milestones = JSON.parse(localStorage.getItem('rehab_ms') || '{}');
+const logs = JSON.parse(localStorage.getItem('rehab_logs') || '[]');
+
+function daysSince() {
+  const s = new Date(SURGERY + 'T00:00:00');
+  const n = new Date(); n.setHours(0,0,0,0);
+  return Math.floor((n - s) / 864e5);
+}
+function saveDailyData() { localStorage.setItem('rehab_daily', JSON.stringify(daily)); }
+
+function getDailyChecks(dayNum) {
+  const key = isoDate(dayNum);
+  if (!daily[key]) daily[key] = {};
+  return daily[key];
+}
+
+function getPhaseLabel(d) {
+  if (d < 0) return 'Pre-surgery';
+  if (d <= 7) return 'Week 1';
+  if (d <= 14) return 'Week 2';
+  const w = Math.floor(d / 7) + 1;
+  if (w <= 16) return `Week ${w}`;
+  return 'Post Week 16';
+}
+
+// ==================== SVG ANIMATIONS ====================
+function animSVG(type, w=240, h=160) {
+  const S = {
+    ap:`<svg viewBox="0 0 ${w} ${h}" class="anim-svg"><line x1="20" y1="110" x2="220" y2="110" class="sl"/><circle cx="50" cy="90" r="10" class="bh"/><line x1="60" y1="90" x2="130" y2="90" class="bl"/><line x1="130" y1="90" x2="175" y2="90" class="bl"/><g style="transform-origin:175px 90px;animation:ap 2s ease-in-out infinite"><line x1="175" y1="90" x2="200" y2="82" class="al"/></g><text x="120" y="140" fill="#9498b0" font-size="11" text-anchor="middle">Pump foot up ↕ down</text></svg>`,
+    qs:`<svg viewBox="0 0 ${w} ${h}" class="anim-svg"><line x1="20" y1="110" x2="220" y2="110" class="sl"/><circle cx="50" cy="90" r="10" class="bh"/><line x1="60" y1="90" x2="130" y2="90" class="bl"/><line x1="130" y1="90" x2="200" y2="90" class="bl"/><ellipse cx="155" cy="85" rx="20" ry="8" style="animation:qp 1.5s ease-in-out infinite" class="mh"/><text x="155" y="76" fill="#4f8cff" font-size="10" text-anchor="middle">SQUEEZE</text><text x="120" y="140" fill="#9498b0" font-size="11" text-anchor="middle">Press knee down, hold 5-6s</text></svg>`,
+    hs:`<svg viewBox="0 0 ${w} ${h}" class="anim-svg"><line x1="20" y1="110" x2="220" y2="110" class="sl"/><circle cx="50" cy="90" r="10" class="bh"/><line x1="60" y1="90" x2="120" y2="90" class="bl"/><line x1="120" y1="90" x2="155" y2="90" class="bl"/><g style="transform-origin:155px 90px;animation:hs 3s ease-in-out infinite"><line x1="155" y1="90" x2="195" y2="90" class="al"/></g><text x="120" y="140" fill="#9498b0" font-size="11" text-anchor="middle">Slide heel toward buttock</text></svg>`,
+    hp:`<svg viewBox="0 0 ${w} ${h}" class="anim-svg"><line x1="20" y1="110" x2="220" y2="110" class="sl"/><circle cx="50" cy="90" r="10" class="bh"/><line x1="60" y1="90" x2="120" y2="90" class="bl"/><line x1="120" y1="90" x2="180" y2="85" class="bl"/><line x1="180" y1="85" x2="200" y2="80" class="bl"/><ellipse cx="200" cy="100" rx="8" ry="15" fill="none" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4"/><text x="200" y="120" fill="#fbbf24" font-size="9" text-anchor="middle">towel</text><text x="120" y="145" fill="#9498b0" font-size="11" text-anchor="middle">Heel elevated, knee extends</text></svg>`,
+    slr:`<svg viewBox="0 0 ${w} ${h}" class="anim-svg"><line x1="20" y1="110" x2="220" y2="110" class="sl"/><circle cx="50" cy="90" r="10" class="bh"/><line x1="60" y1="90" x2="120" y2="90" class="bl"/><g style="transform-origin:120px 90px;animation:slr 3s ease-in-out infinite"><line x1="120" y1="90" x2="200" y2="90" class="al"/></g><text x="120" y="140" fill="#9498b0" font-size="11" text-anchor="middle">Lift straight leg ~30°</text></svg>`,
+    hab:`<svg viewBox="0 0 ${w} ${h}" class="anim-svg"><line x1="20" y1="120" x2="220" y2="120" class="sl"/><circle cx="70" cy="100" r="10" class="bh"/><line x1="80" y1="100" x2="130" y2="100" class="bl"/><line x1="130" y1="100" x2="180" y2="110" class="bl"/><g style="transform-origin:130px 100px;animation:hab 2.5s ease-in-out infinite"><line x1="130" y1="100" x2="180" y2="90" class="al"/></g><text x="120" y="145" fill="#9498b0" font-size="11" text-anchor="middle">Top leg lifts away</text></svg>`,
+    cl:`<svg viewBox="0 0 ${w} ${h}" class="anim-svg"><line x1="20" y1="120" x2="220" y2="120" class="sl"/><circle cx="60" cy="85" r="10" class="bh"/><line x1="70" y1="85" x2="120" y2="90" class="bl"/><line x1="120" y1="90" x2="155" y2="110" class="bl"/><line x1="155" y1="110" x2="180" y2="115" class="bl"/><g style="transform-origin:120px 90px;animation:cl 2.5s ease-in-out infinite"><line x1="120" y1="90" x2="155" y2="85" class="al"/><line x1="155" y1="85" x2="180" y2="100" class="al"/></g><text x="120" y="148" fill="#9498b0" font-size="11" text-anchor="middle">Knees open, feet together</text></svg>`,
+    bl:`<svg viewBox="0 0 ${w} ${h}" class="anim-svg"><line x1="20" y1="120" x2="220" y2="120" class="sl"/><circle cx="55" cy="100" r="10" class="bh"/><g style="transform-origin:120px 120px;animation:bl 2.5s ease-in-out infinite"><line x1="65" y1="100" x2="120" y2="95" class="bl"/><line x1="120" y1="95" x2="155" y2="115" class="al"/></g><line x1="155" y1="120" x2="155" y2="105" class="bl"/><line x1="175" y1="120" x2="175" y2="105" class="bl"/><text x="120" y="148" fill="#9498b0" font-size="11" text-anchor="middle">Lift hips, squeeze glutes</text></svg>`,
+    cr:`<svg viewBox="0 0 ${w} ${h}" class="anim-svg"><line x1="60" y1="130" x2="180" y2="130" class="sl"/><g style="animation:cr 2s ease-in-out infinite"><circle cx="120" cy="30" r="10" class="bh"/><line x1="120" y1="40" x2="120" y2="75" class="bl"/><line x1="120" y1="75" x2="120" y2="105" class="bl"/><line x1="120" y1="105" x2="120" y2="125" class="al"/></g><text x="120" y="148" fill="#9498b0" font-size="11" text-anchor="middle">Rise on toes, lower slowly</text></svg>`,
+    bk:`<svg viewBox="0 0 ${w} ${h}" class="anim-svg"><ellipse cx="120" cy="90" rx="30" ry="25" fill="none" stroke="var(--border)" stroke-width="2"/><circle cx="120" cy="50" r="10" class="bh"/><line x1="120" y1="60" x2="120" y2="80" class="bl"/><line x1="120" y1="80" x2="105" y2="105" class="al"/><line x1="105" y1="105" x2="95" y2="115" class="bl"/><text x="120" y="148" fill="#9498b0" font-size="11" text-anchor="middle">High cadence, low resistance</text></svg>`,
+    ms:`<svg viewBox="0 0 ${w} ${h}" class="anim-svg"><line x1="60" y1="130" x2="180" y2="130" class="sl"/><rect x="55" y="20" width="5" height="110" fill="var(--border)" rx="2"/><circle cx="100" cy="30" r="10" class="bh"/><line x1="100" y1="40" x2="100" y2="75" class="bl"/><g style="transform-origin:100px 75px;animation:ms 3s ease-in-out infinite"><line x1="100" y1="75" x2="100" y2="105" class="al"/></g><line x1="100" y1="105" x2="100" y2="125" class="bl"/><text x="120" y="148" fill="#9498b0" font-size="11" text-anchor="middle">Wall slide 30-45° only</text></svg>`,
+    tk:`<svg viewBox="0 0 ${w} ${h}" class="anim-svg"><line x1="60" y1="130" x2="180" y2="130" class="sl"/><circle cx="120" cy="25" r="10" class="bh"/><line x1="120" y1="35" x2="120" y2="70" class="bl"/><line x1="120" y1="70" x2="120" y2="100" class="bl"/><g style="transform-origin:120px 100px;animation:tk 2.5s ease-in-out infinite"><line x1="120" y1="100" x2="120" y2="125" class="al"/></g><line x1="130" y1="97" x2="160" y2="90" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4"/><text x="170" y="93" fill="#fbbf24" font-size="9">band</text><text x="120" y="148" fill="#9498b0" font-size="11" text-anchor="middle">Extend against band</text></svg>`,
+    hc:`<svg viewBox="0 0 ${w} ${h}" class="anim-svg"><line x1="60" y1="130" x2="180" y2="130" class="sl"/><circle cx="120" cy="25" r="10" class="bh"/><line x1="120" y1="35" x2="120" y2="70" class="bl"/><line x1="120" y1="70" x2="120" y2="100" class="bl"/><g style="transform-origin:120px 100px;animation:hc 3s ease-in-out infinite"><line x1="120" y1="100" x2="120" y2="125" class="al"/></g><text x="120" y="148" fill="#9498b0" font-size="11" text-anchor="middle">Curl heel up (light!)</text></svg>`,
+    su:`<svg viewBox="0 0 ${w} ${h}" class="anim-svg"><line x1="40" y1="130" x2="220" y2="130" class="sl"/><rect x="80" y="110" width="50" height="20" fill="var(--surface)" stroke="var(--border)" stroke-width="2" rx="3"/><g style="animation:su 3s ease-in-out infinite"><circle cx="105" cy="30" r="10" class="bh"/><line x1="105" y1="40" x2="105" y2="70" class="bl"/><line x1="105" y1="70" x2="105" y2="100" class="al"/><line x1="105" y1="100" x2="105" y2="115" class="bl"/></g><text x="120" y="148" fill="#9498b0" font-size="11" text-anchor="middle">Step up, control down</text></svg>`,
+    sb:`<svg viewBox="0 0 ${w} ${h}" class="anim-svg"><line x1="60" y1="130" x2="180" y2="130" class="sl"/><circle cx="120" cy="25" r="10" class="bh"/><line x1="120" y1="35" x2="120" y2="70" class="bl"/><line x1="120" y1="70" x2="120" y2="125" class="bl"/><line x1="120" y1="80" x2="145" y2="95" class="bl" stroke-dasharray="4"/><line x1="110" y1="55" x2="90" y2="45" class="bl"/><line x1="130" y1="55" x2="150" y2="45" class="bl"/><text x="120" y="148" fill="#9498b0" font-size="11" text-anchor="middle">Single-leg balance</text></svg>`,
+    rd:`<svg viewBox="0 0 ${w} ${h}" class="anim-svg"><line x1="40" y1="130" x2="200" y2="130" class="sl"/><circle cx="100" cy="40" r="10" class="bh"/><line x1="100" y1="50" x2="120" y2="80" class="bl"/><line x1="120" y1="80" x2="120" y2="110" class="bl"/><line x1="120" y1="110" x2="120" y2="125" class="bl"/><line x1="100" y1="60" x2="80" y2="80" class="bl"/><text x="120" y="148" fill="#9498b0" font-size="11" text-anchor="middle">Hip hinge, flat back</text></svg>`,
+    lp:`<svg viewBox="0 0 ${w} ${h}" class="anim-svg"><rect x="60" y="50" width="120" height="60" rx="6" fill="none" stroke="var(--border)" stroke-width="2"/><circle cx="90" cy="60" r="8" class="bh"/><line x1="90" y1="68" x2="90" y2="85" class="bl"/><g style="transform-origin:90px 85px;animation:ms 3s ease-in-out infinite"><line x1="90" y1="85" x2="120" y2="95" class="al"/></g><line x1="120" y1="95" x2="150" y2="85" class="bl"/><text x="120" y="140" fill="#9498b0" font-size="11" text-anchor="middle">Single-leg press</text></svg>`,
+    ll:`<svg viewBox="0 0 ${w} ${h}" class="anim-svg"><line x1="30" y1="130" x2="210" y2="130" class="sl"/><circle cx="120" cy="30" r="10" class="bh"/><line x1="120" y1="40" x2="120" y2="70" class="bl"/><line x1="120" y1="70" x2="100" y2="125" class="al"/><line x1="120" y1="70" x2="155" y2="125" class="bl"/><text x="120" y="148" fill="#9498b0" font-size="11" text-anchor="middle">Lateral lunge, short range</text></svg>`,
+    sqe:`<svg viewBox="0 0 ${w} ${h}" class="anim-svg"><line x1="60" y1="130" x2="180" y2="130" class="sl"/><rect x="70" y="60" width="40" height="40" rx="4" fill="none" stroke="var(--border)" stroke-width="2"/><circle cx="95" cy="50" r="10" class="bh"/><line x1="95" y1="60" x2="95" y2="85" class="bl"/><line x1="95" y1="85" x2="95" y2="100" class="bl"/><g style="transform-origin:95px 100px;animation:tk 2.5s ease-in-out infinite"><line x1="95" y1="100" x2="125" y2="115" class="al"/></g><text x="120" y="148" fill="#9498b0" font-size="11" text-anchor="middle">Sit upright, extend knee, lift 2cm</text></svg>`,
+    phc:`<svg viewBox="0 0 ${w} ${h}" class="anim-svg"><line x1="20" y1="80" x2="220" y2="80" class="sl"/><circle cx="50" cy="70" r="10" class="bh"/><line x1="60" y1="70" x2="120" y2="70" class="bl"/><line x1="120" y1="70" x2="155" y2="72" class="bl"/><g style="transform-origin:155px 72px;animation:hc 3s ease-in-out infinite"><line x1="155" y1="72" x2="190" y2="72" class="al"/></g><text x="30" y="100" fill="#9498b0" font-size="9">face down</text><text x="120" y="115" fill="#9498b0" font-size="11" text-anchor="middle">Curl heel up gently (0–90°)</text></svg>`,
+    cs:`<svg viewBox="0 0 ${w} ${h}" class="anim-svg"><line x1="20" y1="110" x2="220" y2="110" class="sl"/><circle cx="60" cy="70" r="10" class="bh"/><line x1="70" y1="70" x2="110" y2="75" class="bl"/><line x1="110" y1="75" x2="160" y2="80" class="bl"/><line x1="160" y1="80" x2="185" y2="75" class="bl"/><line x1="185" y1="75" x2="185" y2="60" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4"/><line x1="175" y1="60" x2="120" y2="50" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4"/><text x="150" y="47" fill="#fbbf24" font-size="9">band</text><text x="120" y="140" fill="#9498b0" font-size="11" text-anchor="middle">Pull band, stretch calf 20s</text></svg>`,
+    hst:`<svg viewBox="0 0 ${w} ${h}" class="anim-svg"><line x1="20" y1="110" x2="220" y2="110" class="sl"/><rect x="40" y="70" width="80" height="8" rx="3" fill="none" stroke="var(--border)" stroke-width="2"/><circle cx="90" cy="55" r="10" class="bh"/><line x1="90" y1="65" x2="95" y2="75" class="bl"/><line x1="95" y1="75" x2="160" y2="72" class="bl"/><line x1="160" y1="72" x2="190" y2="70" class="al"/><line x1="95" y1="75" x2="85" y2="105" class="bl"/><line x1="85" y1="60" x2="115" y2="55" class="bl" stroke-dasharray="3"/><text x="120" y="140" fill="#9498b0" font-size="11" text-anchor="middle">Lean forward, stretch hamstring 20s</text></svg>`,
+  };
+  return S[type] || `<svg viewBox="0 0 ${w} ${h}" class="anim-svg"><text x="${w/2}" y="${h/2}" fill="#9498b0" font-size="12" text-anchor="middle">${type}</text></svg>`;
+}
+
+// ==================== MILESTONES & TESTS ====================
+const MILESTONES = [
+  {w:'Week 1',t:'Full knee extension (0°)',test:'Heel prop: can knee rest flat when heel elevated?'},
+  {w:'Week 1',t:'SLR without extension lag',test:'Lift straight leg — does knee stay straight during lift?'},
+  {w:'Week 2',t:'Flexion reaches ~90°',test:'Seated heel slide to ~90° without pain/swelling?'},
+  {w:'Week 2',t:'Swelling trending down',test:'Knee circumference (2 cm above patella) decreasing?'},
+  {w:'Week 4',t:'WB 50–75% comfortably',test:'Bathroom scale: press to 50–75% BW without pain?'},
+  {w:'Week 6',t:'Normal gait (FWB)',test:'Walk 50m no limp — video from side and front'},
+  {w:'Week 6',t:'Flexion reaches ~120°',test:'Measure angle with goniometer app'},
+  {w:'Week 8',t:'Training without next-day swelling',test:'Knee circumference unchanged next morning?'},
+  {w:'Month 3',t:'Strength ~80% LSI',test:'Single-leg press: compare max reps at same weight'},
+  {w:'Month 3',t:'Single-leg balance 30 sec',test:'Stand on operated leg, eyes open, 30 sec'},
+  {w:'Month 4',t:'Walk-jog started (if cleared)',test:'Surgeon clearance + no effusion + full ROM + strength ≥80%'},
+  {w:'6–9 Mo',t:'Return to BJJ rolling',test:'LSI ≥90%, hop test ≥90%, no swelling, psych confidence, PT clearance'},
+];
+const TESTS = [
+  {n:'Knee Circumference',w:'Daily (wk 1–4), then weekly',d:'Measure 2 cm above patella. Compare sides. Track difference. Trend should be downward.'},
+  {n:'Extension Test',w:'Daily (first 2 weeks)',d:'Heel prop: knee should rest at 0° or very close. If not, this is priority #1.'},
+  {n:'Flexion Measurement',w:'Weekly',d:'Seated, bend gently. Measure with goniometer app. Targets: 90° wk 2, 120° wk 6, full by month 3.'},
+  {n:'Quad Activation (SLR Lag)',w:'Weekly (first 4 weeks)',d:'Lying flat, lift leg — if knee bends during lift = lag. Goal: no lag.'},
+  {n:'Single-Leg Balance',w:'Weekly (from week 5)',d:'Stand on operated leg. Target: 30 sec wk 8, 45 sec month 3. Progress: eyes closed, unstable surface.'},
+  {n:'Swelling Response',w:'After every session',d:'Best marker = pain + swelling + movement quality THE NEXT DAY. If swelling up → reduce 30–50% for 48h.'},
+  {n:'Single-Leg Press (LSI)',w:'Monthly (from month 2)',d:'Same weight, max reps each leg. LSI = (operated / other) × 100%. Target: ≥80% by month 3, ≥90% for sport.'},
+  {n:'Y-Balance Test',w:'Monthly (from month 3)',d:'Stand on one leg, reach in 3 directions. Compare sides. Target asymmetry ≤8 cm (EU-US 2024 consensus).'},
+];
+
+// ==================== RENDER: TODAY ====================
+function renderToday() {
+  const d = daysSince();
+  const plan = getDayPlan(d);
+  const checks = getDailyChecks(d);
+  const dateLabel = d >= 0 ? dateStr(d) : dateStr(0);
+
+  // Calculate total progress
+  let totalSessions = 0, doneSessions = 0;
+  if (plan.cold) { totalSessions += plan.cold.sessions; doneSessions += (checks._cold || []).filter(Boolean).length; }
+  plan.exercises.forEach(ex => {
+    totalSessions += ex.sessions;
+    doneSessions += (checks[ex.id] || []).filter(Boolean).length;
+  });
+  const pct = totalSessions > 0 ? Math.round((doneSessions / totalSessions) * 100) : 0;
+
+  let html = '';
+  // Progress header
+  html += `<div class="today-progress">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <div><span class="pct">${pct}%</span> <span style="color:var(--text2);font-size:.85rem">complete</span></div>
+      <div style="font-size:.82rem;color:var(--text2)">${doneSessions}/${totalSessions} sessions</div>
+    </div>
+    <div class="pbar"><div class="pfill" style="width:${pct}%"></div></div>
+    <div class="plabel"><span>${dateLabel}</span><span>${plan.focus}</span></div>
+  </div>`;
+
+  // Day type + WB + BJJ
+  html += `<span class="today-type ${plan.dayType}">${plan.dayType === 'training' ? 'Strength Day' : plan.dayType === 'cycling' ? 'Cycling Day' : 'Rest Day'}</span>`;
+  html += `<span class="wb-pill">WB: ${plan.wb}</span>`;
+  if (plan.bjj) html += `<span class="bjj-pill">BJJ: ${plan.bjj}</span>`;
+
+  // Goals
+  if (plan.goals.length) {
+    html += `<div class="card-goals" style="margin-top:10px"><h4>Goals</h4><ul>${plan.goals.map(g => `<li>${g}</li>`).join('')}</ul></div>`;
+  }
+
+  // Cold protocol - session tracker
+  if (plan.cold) {
+    const coldChecks = checks._cold || new Array(plan.cold.sessions).fill(false);
+    while (coldChecks.length < plan.cold.sessions) coldChecks.push(false);
+    const coldDone = coldChecks.filter(Boolean).length;
+    html += `<div class="cold-box">
+      <h4>❄ Cold / Compression — Today</h4>
+      <p>${plan.cold.text}</p>
+      <div class="cold-sessions">
+        ${coldChecks.map((done, i) => `<div class="cdot ${done ? 'done' : ''}" onclick="toggleCold(${d},${i})" data-n="${i+1}"></div>`).join('')}
+        <span class="cold-count">${coldDone}/${plan.cold.sessions}</span>
+      </div>
+    </div>`;
+  }
+
+  // Exercises
+  plan.exercises.forEach(ex => {
+    const exData = EX[ex.id] || { name: ex.id, anim:'' };
+    const exChecks = checks[ex.id] || new Array(ex.sessions).fill(false);
+    while (exChecks.length < ex.sessions) exChecks.push(false);
+    const exDone = exChecks.filter(Boolean).length;
+    html += `<div class="ex-row">
+      <div class="ex-row-top">
+        <div>
+          <div class="ex-row-name">${exData.name}</div>
+          <div class="ex-row-sets">${ex.sets}</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <span class="ex-row-freq">${ex.freq}</span>
+          <button class="ex-row-view" onclick="openModal('${ex.id}')">View</button>
+        </div>
+      </div>
+      <div class="ex-row-sessions">
+        ${exChecks.map((done, i) => `<div class="sdot ${done ? 'done' : ''}" onclick="toggleEx(${d},'${ex.id}',${i})" data-n="${i+1}"></div>`).join('')}
+        <span class="ex-row-count">${exDone}/${ex.sessions}</span>
+      </div>
+    </div>`;
+  });
+
+  // Note
+  if (plan.note) html += `<div class="info-box" style="margin-top:12px"><strong>${plan.note}</strong></div>`;
+
+  // History: yesterday + 2 days ago
+  html += `<div class="hist-section"><h3>Recent Days</h3>`;
+  for (let offset = 1; offset <= 5; offset++) {
+    const pd = d - offset;
+    if (pd < -2) continue;
+    const pp = getDayPlan(pd);
+    const pc = getDailyChecks(pd);
+    let pTotal = 0, pDone = 0;
+    if (pp.cold) { pTotal += pp.cold.sessions; pDone += (pc._cold || []).filter(Boolean).length; }
+    pp.exercises.forEach(ex => { pTotal += ex.sessions; pDone += (pc[ex.id] || []).filter(Boolean).length; });
+    const ppct = pTotal > 0 ? Math.round((pDone / pTotal) * 100) : 0;
+    const ppctCls = ppct >= 100 ? 'full' : ppct > 0 ? 'partial' : '';
+    const barColor = ppct >= 100 ? 'var(--green)' : ppct > 50 ? 'var(--yellow)' : 'var(--accent)';
+    html += `<div class="hist-day">
+      <div class="hist-day-hdr">
+        <span class="hist-day-label">${pd >= 0 ? 'Day ' + pd : 'Pre-op'} · ${pd >= 0 ? dateStr(pd) : ''} · ${pp.dayType}</span>
+        <span class="hist-day-pct ${ppctCls}">${ppct}%</span>
+      </div>
+      <div class="hist-bar"><div class="hist-bar-fill" style="width:${ppct}%;background:${barColor}"></div></div>
+    </div>`;
+  }
+  html += `</div>`;
+
+  // Cold protocol guide at bottom (always closed by default, visible first 3 weeks)
+  if (d <= 21) {
+    html += `<details class="cold-guide">
+      <summary>❄ Cold / Compression Protocol Guide</summary>
+      <div class="cold-guide-body">
+        <div class="cold-phase ${d>=0&&d<=3?'active':''}"><strong>Days 0–3 (Acute)</strong><br>
+          Ice + compression: <strong>20 min on / 20 min off</strong>, 5-6 sessions/day.<br>
+          Elevate above heart level between sessions. Compression wrap or cryotherapy device (Game Ready) at <strong>all times</strong>.<br>
+          <em>This is the most critical window for swelling control.</em></div>
+        <div class="cold-phase ${d>=4&&d<=7?'active':''}"><strong>Days 4–7</strong><br>
+          Ice: <strong>15–20 min, 3-4× daily</strong> (especially after exercise).<br>
+          Compression wrap during the day. Elevate when resting.</div>
+        <div class="cold-phase ${d>=8&&d<=14?'active':''}"><strong>Days 8–14</strong><br>
+          Transition to <strong>icing after exercise only</strong>: 15 min per session.<br>
+          Phase out routine compression wrap if swelling is minimal.</div>
+        <div class="cold-phase ${d>=15?'active':''}"><strong>After 2 weeks</strong><br>
+          Ice <strong>as needed</strong> after harder training sessions only.<br>
+          No longer routine protocol — use reactively if swelling or soreness increases.</div>
+        <div class="cold-tips"><strong>Tips:</strong>
+          <ul>
+            <li>Never apply ice directly to skin — use cloth barrier</li>
+            <li>Cryotherapy device (Game Ready) at low pressure is superior to ice packs if available</li>
+            <li>Combine icing with elevation for best effect</li>
+            <li>If swelling spikes after exercise → ice 20 min + elevate + reduce next session load 30-50%</li>
+          </ul>
+        </div>
+      </div>
+    </details>`;
+  }
+
+  document.getElementById('todayContent').innerHTML = html;
+}
+
+function toggleCold(dayNum, idx) {
+  const checks = getDailyChecks(dayNum);
+  if (!checks._cold) checks._cold = [];
+  const plan = getDayPlan(dayNum);
+  while (checks._cold.length < plan.cold.sessions) checks._cold.push(false);
+  checks._cold[idx] = !checks._cold[idx];
+  saveDailyData(); renderToday();
+}
+
+function toggleEx(dayNum, exId, idx) {
+  const checks = getDailyChecks(dayNum);
+  if (!checks[exId]) checks[exId] = [];
+  const plan = getDayPlan(dayNum);
+  const ex = plan.exercises.find(e => e.id === exId);
+  while (checks[exId].length < (ex ? ex.sessions : 1)) checks[exId].push(false);
+  checks[exId][idx] = !checks[exId][idx];
+  saveDailyData(); renderToday();
+}
+
+// ==================== RENDER: TIMELINE ====================
+function renderTimeline() {
+  const d = daysSince();
+  const filter = document.getElementById('phaseFilter').value;
+  let html = '';
+
+  // Determine which days to show
+  let days = [];
+  if (filter === 'all') { for (let i = 0; i <= 112; i++) days.push(i); }
+  else if (filter === 'w1-2') { for (let i = 0; i <= 14; i++) days.push(i); }
+  else if (filter === 'w3-8') { for (let i = 15; i <= 56; i++) days.push(i); }
+  else if (filter === 'w9-16') { for (let i = 57; i <= 112; i++) days.push(i); }
+  else { // current: show ±7 days around today
+    const start = Math.max(0, d - 3);
+    const end = Math.min(112, d + 7);
+    for (let i = start; i <= end; i++) days.push(i);
+  }
+
+  days.forEach(dn => {
+    const plan = getDayPlan(dn);
+    const isCurrent = dn === d;
+    const isPast = dn < d;
+    const cls = isCurrent ? 'current' : isPast ? 'past' : '';
+    const checks = getDailyChecks(dn);
+
+    // Completion
+    let total = 0, done = 0;
+    if (plan.cold) { total += plan.cold.sessions; done += (checks._cold || []).filter(Boolean).length; }
+    plan.exercises.forEach(ex => { total += ex.sessions; done += (checks[ex.id] || []).filter(Boolean).length; });
+    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+    const typeBadge = plan.dayType === 'training' ? '<span class="badge badge-type">Strength</span>' :
+                      plan.dayType === 'cycling' ? '<span class="badge badge-wb">Cycling</span>' :
+                      '<span class="badge badge-rest">Rest</span>';
+
+    html += `<div class="day-card ${cls}">
+      <div class="card-hdr" onclick="toggleCard(this)">
+        <div>
+          <span class="card-label">Day ${dn}<span class="dt">${dateStr(dn)}</span></span>
+          ${isCurrent ? '<span style="color:var(--accent);font-size:.72rem;margin-left:6px">← TODAY</span>' : ''}
+          ${isPast && pct > 0 ? `<span style="color:${pct>=100?'var(--green)':'var(--yellow)'};font-size:.72rem;margin-left:6px">${pct}%</span>` : ''}
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <div class="card-badges">${typeBadge}<span class="badge badge-wb">${plan.wb.split('(')[0].trim()}</span>${plan.cold ? '<span class="badge badge-cold">❄</span>' : ''}</div>
+          <span class="chev">▼</span>
+        </div>
+      </div>
+      <div class="card-body${isCurrent ? ' open' : ''}">
+        <div class="card-goals"><h4>${plan.focus}</h4><ul>${plan.goals.map(g => `<li>${g}</li>`).join('')}</ul></div>
+        ${plan.exercises.map(ex => {
+          const exData = EX[ex.id] || { name: ex.id };
+          const exChecks = checks[ex.id] || [];
+          const exDone = exChecks.filter(Boolean).length;
+          const allDone = exDone >= ex.sessions;
+          return `<div class="ex-item">
+            <div class="ex-chk ${allDone?'checked':''}" onclick="toggleTlEx(${dn},'${ex.id}',${ex.sessions})"></div>
+            <div class="ex-info"><span class="ex-nm">${exData.name}</span><span class="ex-dt">${ex.sets} · ${ex.freq}${ex.sessions>1?' · '+exDone+'/'+ex.sessions:''}</span></div>
+            <button class="ex-row-view" onclick="openModal('${ex.id}')">View</button>
+          </div>`;
+        }).join('')}
+        ${plan.note ? `<div class="info-box" style="margin-top:8px"><strong>${plan.note}</strong></div>` : ''}
+      </div>
+    </div>`;
+  });
+  document.getElementById('tlContainer').innerHTML = html;
+}
+
+function toggleCard(hdr) { hdr.classList.toggle('open'); hdr.nextElementSibling.classList.toggle('open'); }
+
+function toggleTlEx(dayNum, exId, sessions) {
+  const checks = getDailyChecks(dayNum);
+  if (!checks[exId]) checks[exId] = new Array(sessions).fill(false);
+  while (checks[exId].length < sessions) checks[exId].push(false);
+  const allDone = checks[exId].every(Boolean);
+  // Toggle all on or all off
+  checks[exId] = checks[exId].map(() => !allDone);
+  saveDailyData(); renderTimeline(); renderToday();
+}
+
+// ==================== RENDER: EXERCISES ====================
+function renderExLib() {
+  let html = '';
+  Object.entries(EX).forEach(([key, ex]) => {
+    html += `<div class="ex-card">
+      <div class="ex-card-hdr" onclick="this.nextElementSibling.classList.toggle('open');this.querySelector('.chev').style.transform=this.nextElementSibling.classList.contains('open')?'rotate(180deg)':''">
+        <h3>${ex.name}</h3><span class="ex-card-phase">${ex.phase}</span><span class="chev">▼</span>
+      </div>
+      <div class="ex-card-body">
+        <div class="ex-anim">${animSVG(ex.anim)}</div>
+        <div class="ex-desc"><p>${ex.desc}</p><p style="margin-top:6px"><strong>Target:</strong> ${ex.muscles}</p>
+        ${ex.link ? `<a href="${ex.link}" target="_blank" rel="noopener" class="ex-lnk">Detailed guide →</a>` : ''}</div>
+      </div>
+    </div>`;
+  });
+  document.getElementById('exLib').innerHTML = html;
+}
+
+// ==================== RENDER: TRACKER ====================
+function renderLogHist() {
+  const c = document.getElementById('logHist');
+  if (!logs.length) { c.innerHTML = '<p style="color:var(--text2);font-size:.82rem">No entries yet.</p>'; return; }
+  let h = '<table><thead><tr><th>Date</th><th>Day</th><th>Pain</th><th>Swell</th><th>Ext°</th><th>Flex°</th><th>Notes</th></tr></thead><tbody>';
+  logs.slice().reverse().forEach(l => {
+    const dn = Math.floor((new Date(l.date+'T00:00:00') - new Date(SURGERY+'T00:00:00')) / 864e5);
+    h += `<tr><td>${l.date}</td><td>${dn>=0?dn:'–'}</td><td>${l.pain}</td><td>${['None','Mild','Mod','Sev'][l.swell]||l.swell}</td><td>${l.ext}°</td><td>${l.flex}°</td><td>${l.notes||''}</td></tr>`;
+  });
+  c.innerHTML = h + '</tbody></table>';
+}
+
+function saveLog() {
+  const log = { date:document.getElementById('logDate').value, pain:document.getElementById('logPain').value||'0', swell:document.getElementById('logSwell').value, ext:document.getElementById('logExt').value||'0', flex:document.getElementById('logFlex').value||'0', notes:document.getElementById('logNotes').value };
+  if (!log.date) { alert('Select a date'); return; }
+  logs.push(log);
+  localStorage.setItem('rehab_logs', JSON.stringify(logs));
+  renderLogHist();
+  ['logPain','logExt','logFlex','logNotes'].forEach(id => document.getElementById(id).value = '');
+}
+
+// ==================== RENDER: TESTS ====================
+function renderMs() {
+  document.getElementById('msList').innerHTML = MILESTONES.map((m, i) => {
+    const a = milestones[i];
+    return `<li class="ms-item"><div class="ms-chk ${a?'achieved':''}" onclick="milestones[${i}]=!milestones[${i}];localStorage.setItem('rehab_ms',JSON.stringify(milestones));renderMs()"></div><div><div class="ms-when">${m.w}</div><div class="ms-text">${m.t}</div><div class="ms-test">Test: ${m.test}</div></div></li>`;
+  }).join('');
+}
+function renderTests() {
+  document.getElementById('testCards').innerHTML = TESTS.map(t => `<div class="test-card"><h4>${t.n}</h4><div class="tw">When: ${t.w}</div><p>${t.d}</p></div>`).join('');
+}
+
+// ==================== STATUS ====================
+function renderStatus() {
+  const d = daysSince();
+  const TOTAL_DAYS = 180; // ~6 months full rehab target
+  const pct = d < 0 ? 0 : Math.min(100, Math.round((d / TOTAL_DAYS) * 100));
+  const remaining = Math.max(0, TOTAL_DAYS - d);
+
+  const topDay = document.getElementById('topDay');
+  const topPhase = document.getElementById('topPhase');
+  const topSurg = document.getElementById('topSurg');
+  const topPfill = document.getElementById('topPfill');
+  const topLeft = document.getElementById('topLeft');
+  const topRight = document.getElementById('topRight');
+
+  if (d < 0) {
+    topDay.textContent = `${Math.abs(d)}d to surgery`;
+    topPhase.textContent = 'Pre-op';
+    topSurg.textContent = 'Surgery 25 Feb 2026';
+    topPfill.style.width = '0%';
+    topLeft.textContent = '';
+    topRight.textContent = '';
+  } else {
+    const plan = getDayPlan(d);
+    const typeLabel = plan.dayType === 'training' ? 'Strength' : plan.dayType === 'cycling' ? 'Cycling' : 'Rest';
+    topDay.textContent = `Day ${d}`;
+    topPhase.textContent = `${getPhaseLabel(d)} · ${typeLabel} · ${plan.focus}`;
+    topSurg.textContent = `${pct}% of rehab`;
+    topPfill.style.width = pct + '%';
+    topLeft.textContent = `Day ${d} of ~${TOTAL_DAYS}`;
+    topRight.textContent = remaining > 0 ? `~${remaining} days to go` : 'Target reached';
+  }
+}
+
+// ==================== MODAL ====================
+function openModal(exId) {
+  const ex = EX[exId]; if (!ex) return;
+  document.getElementById('exModalTitle').textContent = ex.name;
+  document.getElementById('exModalBody').innerHTML = `
+    <div class="modal-anim">${animSVG(ex.anim, 320, 200)}</div>
+    <div class="ex-desc"><p>${ex.desc}</p><p style="margin-top:6px"><strong>Target:</strong> ${ex.muscles}</p>
+    ${ex.link ? `<a href="${ex.link}" target="_blank" rel="noopener" class="ex-lnk">Detailed guide with images →</a>` : ''}</div>`;
+  document.getElementById('exModal').classList.add('open');
+}
+function closeModal() { document.getElementById('exModal').classList.remove('open'); }
+document.getElementById('exModal').addEventListener('click', e => { if (e.target === document.getElementById('exModal')) closeModal(); });
+
+// ==================== NAV ====================
+document.querySelectorAll('#mainNav button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#mainNav button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.sec').forEach(s => s.classList.remove('active'));
+    document.getElementById('sec-' + btn.dataset.tab).classList.add('active');
+  });
+});
+document.getElementById('phaseFilter').addEventListener('change', () => renderTimeline());
+document.getElementById('logDate').valueAsDate = new Date();
+
+// ==================== INIT ====================
+renderStatus();
+renderToday();
+renderTimeline();
+renderExLib();
+renderMs();
+renderTests();
+renderLogHist();
+</script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js')}</script>
+</body>
+</html>

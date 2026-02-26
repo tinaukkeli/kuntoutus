@@ -1,0 +1,4 @@
+android-app/
+.claude/
+.DS_Store
+*.apk

@@ -1,0 +1,24 @@
+{
+  "name": "Meniscus Repair Rehab Tracker",
+  "short_name": "Rehab",
+  "description": "Daily meniscus repair rehabilitation tracker with exercises, progress and milestones",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f1117",
+  "theme_color": "#0f1117",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
